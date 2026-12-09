@@ -5,13 +5,17 @@
     "main": "./index.cjs",
     "exports": {
         "./package.json": "./package.json",
-        ".": [
-            {
-                "import": "./index.js",
-                "require": "./index.cjs"
+        ".": {
+            "import": {
+                "types": "./@types/index.d.ts",
+                "default": "./index.js"
             },
-            "./index.cjs"
-        ]
+            "require": {
+                "types": "./@types/index.d.cts",
+                "default": "./index.cjs"
+            },
+            "default": "./index.cjs"
+        }
     },
     "type": "module",
     "module": "./index.js",
