@@ -31,9 +31,22 @@ Post-fix `npm audit` reports `found 0 vulnerabilities` in both packages.
 - `mocha` 11.7.5 -> 12.0.3
 - `typescript` ~6.0.0 (6.0.3) -> ~6.0.3 (6.0.3)
 
+#### hdbhelper/
+- `go` 1.25.0 -> 1.26.0
+- `github.com/SAP/go-hdb` v1.16.12 -> v1.23.2
+- `golang.org/x/text` (indirect) v0.40.0 -> v0.44.0
+
+#### hdbhelper-py/
+- `setuptools` >=68.0 -> >=80.0
+- `hdbcli` unpinned (2.28.20) -> >=2.30.0 (2.30.32)
+- `pytest` >=8.0 -> >=9.0 (9.0.3)
+- `pytest-asyncio` >=0.24 -> >=1.0 (1.3.0)
+
 ### Test Results
 - hdb: passed (20 passing, 11s)
 - hdbext: passed (20 passing, 12s)
+- hdbhelper: build + vet passed locally; `go test` runs in Linux CI (Go 1.26)
+- hdbhelper-py: passed (23 passed, 11 skipped in 4.40s)
 
 ## 2026-07-13
 
