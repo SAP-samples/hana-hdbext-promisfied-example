@@ -1,12 +1,12 @@
 {
     "name": "sap-hdbext-promisfied",
-    "version": "2.202607.1",
+    "version": "2.202612.1",
     "lockfileVersion": 3,
     "requires": true,
     "packages": {
         "": {
             "name": "sap-hdbext-promisfied",
-            "version": "2.202607.1",
+            "version": "2.202612.1",
             "license": "Apache-2.0",
             "dependencies": {
                 "@sap/hdbext": "^8.1.16",
