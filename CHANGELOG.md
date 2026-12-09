@@ -2,6 +2,39 @@
 
 All notable dependency updates to this project are documented in this file.
 
+## 2026-12-09
+
+### Security
+
+Updated `overrides` in `hdb/` and `hdbext/` for `mocha@12.0.3` dev-only transitives:
+- `glob` overridden to `^15.0.2` (resolved to 15.0.2; addresses [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) and [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g))
+- `minimatch` overridden to `^11.0.11` (resolved to 11.0.11; addresses [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4))
+- Removed obsolete `serialize-javascript` and `diff` overrides (now satisfied directly by `mocha@12.0.3`: `serialize-javascript@^7.1.1`, `diff@^9.0.0`)
+
+Post-fix `npm audit` reports `found 0 vulnerabilities` in both packages.
+
+### Dependencies Updated
+
+#### hdb/
+- `@sap/xsenv` ^6.2.0 (6.2.1) -> ^6.2.2 (6.2.2)
+- `dotenv` ^17.4.2 (17.4.2) -> ^18.0.10 (18.0.10)
+- `hdb` 2.27.1 -> 2.30.1
+- `@types/node` ^25.6.0 (25.9.5) -> ^26.6.11 (26.6.11)
+- `mocha` 11.7.5 -> 12.0.3
+- `typescript` ~6.0.0 (6.0.3) -> ~6.0.3 (6.0.3)
+
+#### hdbext/
+- `@sap/hdbext` ^8.1.13 (8.1.14) -> ^8.1.16 (8.1.16)
+- `@sap/xsenv` ^6.2.0 (6.2.1) -> ^6.2.2 (6.2.2)
+- `dotenv` ^17.4.2 (17.4.2) -> ^18.0.10 (18.0.10)
+- `@types/node` ^25.6.0 (25.9.5) -> ^26.6.11 (26.6.11)
+- `mocha` 11.7.5 -> 12.0.3
+- `typescript` ~6.0.0 (6.0.3) -> ~6.0.3 (6.0.3)
+
+### Test Results
+- hdb: passed (20 passing, 11s)
+- hdbext: passed (20 passing, 12s)
+
 ## 2026-07-13
 
 ### Dependencies Updated
