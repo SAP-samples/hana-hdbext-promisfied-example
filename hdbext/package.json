@@ -34,22 +34,22 @@
         "url": "https://github.com/SAP-samples/hana-hdbext-promisfied-example"
     },
     "dependencies": {
-        "@sap/hdbext": "^8.1.13",
-        "@sap/xsenv": "^6.2.0",
+        "@sap/hdbext": "^8.1.16",
+        "@sap/xsenv": "^6.2.2",
         "debug": "^4.4.3",
-        "dotenv": "^17.4.2"
+        "dotenv": "^18.0.10"
     },
     "devDependencies": {
         "@types/debug": "^4.1.13",
         "@types/mocha": "10.0.10",
-        "@types/node": "^25.6.0",
+        "@types/node": "^26.6.11",
         "@types/sap__xsenv": "^3.3.2",
-        "mocha": "11.7.5",
-        "typescript": "~6.0.0"
+        "mocha": "12.0.3",
+        "typescript": "~6.0.3"
     },
     "overrides": {
-        "serialize-javascript": "^7.0.5",
-        "diff": "^8.0.3"
+        "glob": "^15.0.2",
+        "minimatch": "^11.0.11"
     },
     "scripts": {
         "start": "node test",
