@@ -1,12 +1,14 @@
 # Project Guidelines
 
 ## Architecture
-- This repository contains two independent Node.js packages and one Go package:
-  - `hdb/`: promise wrapper around `hdb`
-  - `hdbext/`: promise wrapper around `@sap/hdbext`
+- This repository contains five independent packages:
+  - `hdb/`: Node.js promise wrapper around `hdb`
+  - `hdbext/`: Node.js promise wrapper around `@sap/hdbext`
   - `hdbhelper/`: Go helper wrapping `SAP/go-hdb`
+  - `hdbhelper-py/`: Python helper wrapping `hdbcli` (`sap-hdbhelper-py`)
+  - `hdbhelper-rs/`: Rust helper wrapping `hdbconnect` / `hdbconnect_async` (`sap-hdbhelper-rs`)
 - There is no root `package.json`; run package commands inside `hdb/` or `hdbext/`.
-- Go commands run inside `hdbhelper/`.
+- Go commands run inside `hdbhelper/`, Python commands inside `hdbhelper-py/`, and Cargo commands inside `hdbhelper-rs/`.
 - Keep API parity inside each package across:
   - ESM entry: `index.js`
   - CJS entry: `index.cjs`
@@ -28,7 +30,7 @@
 
 ## Dependency Updates
 
-Run `bash scripts/update-deps.sh` from the repo root to update all dependencies across all packages. The script handles npm, Go, and pip ecosystems, regenerates TypeScript declarations, runs tests, and outputs a JSON report. See `CLAUDE.md` for full details.
+Run `bash scripts/update-deps.sh` from the repo root to update all dependencies across all packages. The script handles npm, Go, pip, and Cargo ecosystems, regenerates TypeScript declarations, runs tests, and outputs a JSON report. See `CLAUDE.md` for full details.
 
 ## Environment and Pitfalls
 - Tests are integration-style and expect a reachable HANA setup.

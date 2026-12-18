@@ -19,12 +19,12 @@ Compare key facts across all AI guidance files and flag mismatches.
 
 ## Facts to Verify Across Files
 
-1. **Package count** — Three packages: `hdb/`, `hdbext/`, `hdbhelper/`. Any file that mentions "two packages" is stale.
+1. **Package count** — Five packages: `hdb/`, `hdbext/`, `hdbhelper/`, `hdbhelper-py/`, `hdbhelper-rs/`. Any file that mentions fewer packages is stale.
 2. **Node.js engine constraints** — hdb: `^20 || ^22 || ^24`, hdbext: `>=18.18.0`. Cross-check against `package.json`.
-3. **Go version** — Must match `go.mod` directive. Cross-check against `go.mod`.
+3. **Go / Python / Rust versions** — Must match `hdbhelper/go.mod`, `hdbhelper-py/pyproject.toml`, and `hdbhelper-rs/Cargo.toml`.
 4. **Known API divergences** — `loadProcedurePromisified`, `callProcedurePromisified`, hdb-only methods (`destroyClient`, `validateClient`, `fetchSPMetadata`, `setSchema`). Ensure all files that reference these agree.
-5. **Commands** — `npm test`, `npm run types`, `go test`, `go build`, `go vet`. Verify referenced commands match `package.json` scripts and actual usage.
-6. **CI matrix** — Node versions and Go version in `.github/workflows/ci.yml` should be consistent with documented constraints.
+5. **Commands** — `npm test`, `npm run types`, `go test`, `go build`, `go vet`, `pytest -v`, `cargo test --all-features`, `cargo clippy`. Verify referenced commands match actual usage.
+6. **CI matrix** — Node, Go, Python, and Rust versions in `.github/workflows/ci.yml` should be consistent with documented constraints.
 
 ## Output
 

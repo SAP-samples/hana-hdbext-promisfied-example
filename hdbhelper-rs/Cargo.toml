@@ -1,0 +1,34 @@
+[package]
+name = "sap-hdbhelper-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Rust helper for SAP HANA — wraps hdbconnect/hdbconnect_async with VCAP_SERVICES environment resolution, SQL execution, and stored procedure support"
+authors = ["Thomas Jung"]
+readme = "README.md"
+repository = "https://github.com/SAP-samples/hana-hdbext-promisfied-example"
+documentation = "https://docs.rs/sap-hdbhelper-rs"
+keywords = ["sap", "hana", "hdbconnect", "database", "cloud"]
+categories = ["database"]
+
+[lib]
+name = "hdbhelper"
+path = "src/lib.rs"
+
+[features]
+default = ["async"]
+async = ["dep:hdbconnect_async"]
+
+[dependencies]
+hdbconnect = "0.33"
+hdbconnect_async = { version = "0.33", optional = true }
+log = "0.4"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
