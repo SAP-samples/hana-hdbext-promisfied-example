@@ -2,10 +2,10 @@
 
 use std::fs;
 
-use hdbhelper::{
-    ConnectionConfig, EnvOptions, HdbHelperError, object_name, open_from_env, open_from_env_file,
-    resolve_env_path,
-};
+use hdbhelper::{ConnectionConfig, EnvOptions, HdbHelperError, object_name, resolve_env_path};
+#[cfg(feature = "sync")]
+use hdbhelper::{open_from_env, open_from_env_file};
+#[cfg(feature = "sync")]
 use serde::Deserialize;
 
 // --- Group 1: Public helper & env file tests (always run, no HANA required) ---
@@ -51,12 +51,14 @@ fn test_connection_config_empty_host_errors() {
     assert!(matches!(err, HdbHelperError::Config(_)));
 }
 
+#[cfg(feature = "sync")]
 #[test]
 fn test_open_from_env_file_missing() {
     let err = open_from_env_file("/nonexistent/default-env.json").unwrap_err();
     assert!(matches!(err, HdbHelperError::Io(_)));
 }
 
+#[cfg(feature = "sync")]
 #[test]
 fn test_open_from_env_file_no_vcap() {
     let dir = tempfile::tempdir().unwrap();
@@ -68,6 +70,7 @@ fn test_open_from_env_file_no_vcap() {
     assert!(err.to_string().contains("no VCAP_SERVICES"));
 }
 
+#[cfg(feature = "sync")]
 #[test]
 fn test_open_from_env_file_unreachable_host() {
     let dir = tempfile::tempdir().unwrap();
@@ -98,8 +101,65 @@ fn test_open_from_env_file_unreachable_host() {
     assert!(matches!(err, HdbHelperError::Hdb(_)));
 }
 
+#[cfg(feature = "async")]
+#[tokio::test]
+async fn test_async_open_from_env_file_missing() {
+    let err = hdbhelper::async_open_from_env_file("/nonexistent/default-env.json")
+        .await
+        .unwrap_err();
+    assert!(matches!(err, HdbHelperError::Io(_)));
+}
+
+#[cfg(feature = "async")]
+#[tokio::test]
+async fn test_async_open_from_env_file_no_vcap() {
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = dir.path().join("default-env.json");
+    fs::write(&env_file, r#"{"other": "data"}"#).unwrap();
+
+    let err = hdbhelper::async_open_from_env_file(&env_file)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, HdbHelperError::Config(_)));
+    assert!(err.to_string().contains("no VCAP_SERVICES"));
+}
+
+#[cfg(feature = "async")]
+#[tokio::test]
+async fn test_async_open_from_env_file_unreachable_host() {
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = dir.path().join("default-env.json");
+    fs::write(
+        &env_file,
+        r#"{
+            "VCAP_SERVICES": {
+                "hana": [{
+                    "name": "test-hana",
+                    "tags": ["hana"],
+                    "credentials": {
+                        "host": "127.0.0.1",
+                        "port": 1,
+                        "user": "SYSTEM",
+                        "password": "secret",
+                        "schema": "TEST_SCHEMA",
+                        "encrypt": false
+                    }
+                }]
+            }
+        }"#,
+    )
+    .unwrap();
+
+    let opts = EnvOptions::new().with_target_container("test-hana");
+    let err = hdbhelper::async_open_from_env_file_with_options(&env_file, &opts)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, HdbHelperError::Hdb(_)));
+}
+
 // --- Group 3: Live HANA integration tests (auto-skip when HANA is unreachable) ---
 
+#[cfg(feature = "sync")]
 fn try_connect() -> Option<hdbhelper::Db> {
     match open_from_env() {
         Ok(db) => Some(db),
@@ -110,6 +170,7 @@ fn try_connect() -> Option<hdbhelper::Db> {
     }
 }
 
+#[cfg(feature = "sync")]
 #[test]
 fn test_integration_sync() {
     let Some(db) = try_connect() else {

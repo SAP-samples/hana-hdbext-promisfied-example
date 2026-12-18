@@ -47,7 +47,10 @@ jobs:
         run: cargo test --all-features
 
       - name: Check sync-only build
-        run: cargo check --no-default-features
+        run: cargo check --no-default-features --features sync
+
+      - name: Check async-only build
+        run: cargo check --no-default-features --features async
 
       - name: Update version in Cargo.toml
         run: |

@@ -34,18 +34,25 @@ fn main() -> hdbhelper::Result<()> {
 
 ## Installation
 
-Add `sap-hdbhelper-rs` to your `Cargo.toml`:
+Add `sap-hdbhelper-rs` to your `Cargo.toml` (enables both `sync` and `async` features by default):
 
 ```toml
 [dependencies]
-sap-hdbhelper-rs = "0.1"
+sap-hdbhelper-rs = "1.0"
+```
+
+To use the asynchronous client only without pulling in the synchronous `hdbconnect` driver:
+
+```toml
+[dependencies]
+sap-hdbhelper-rs = { version = "1.0", default-features = false, features = ["async"] }
 ```
 
 To use the synchronous client only without pulling in `hdbconnect_async` or Tokio:
 
 ```toml
 [dependencies]
-sap-hdbhelper-rs = { version = "0.1", default-features = false }
+sap-hdbhelper-rs = { version = "1.0", default-features = false, features = ["sync"] }
 ```
 
 ## Usage

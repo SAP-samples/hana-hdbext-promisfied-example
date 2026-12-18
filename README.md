@@ -196,7 +196,7 @@ Every push to `main` and every pull request runs five parallel jobs via GitHub A
 | **test-hdbext** | `npm install` → `npm test` → `npm run types` | Node.js 20, 22, 24, 26 |
 | **test-hdbhelper** | `go build` → `go vet` → `go test -v` | Go 1.26 |
 | **test-hdbhelper-py** | `pip install` → `pytest -v` | Python 3.12, 3.13 |
-| **test-hdbhelper-rs** | `cargo fmt --check` → `cargo clippy` → `cargo test --all-features` → `cargo check --no-default-features` | Rust stable |
+| **test-hdbhelper-rs** | `cargo fmt --check` → `cargo clippy` → `cargo test --all-features` → `cargo check --no-default-features --features sync` & `--features async` | Rust stable |
 
 All test suites include integration tests that require a live SAP HANA instance. When HANA is unreachable (as in CI), these tests **auto-skip** — the suite still passes. Unit tests always run.
 

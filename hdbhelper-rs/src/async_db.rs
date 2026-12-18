@@ -8,9 +8,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::db::resolve_schema_wildcard;
 use crate::env::{
-    ConnectionConfig, EnvOptions, load_config_from_env, load_config_from_env_file, quote_identifier,
+    ConnectionConfig, EnvOptions, load_config_from_env, load_config_from_env_file,
+    quote_identifier, resolve_schema_wildcard,
 };
 use crate::error::Result;
 use crate::procedure::{

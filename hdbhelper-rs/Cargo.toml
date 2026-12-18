@@ -17,11 +17,12 @@ name = "hdbhelper"
 path = "src/lib.rs"
 
 [features]
-default = ["async"]
+default = ["sync", "async"]
+sync = ["dep:hdbconnect"]
 async = ["dep:hdbconnect_async"]
 
 [dependencies]
-hdbconnect = "0.33"
+hdbconnect = { version = "0.33", optional = true }
 hdbconnect_async = { version = "0.33", optional = true }
 log = "0.4"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
