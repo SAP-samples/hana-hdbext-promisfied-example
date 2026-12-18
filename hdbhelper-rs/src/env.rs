@@ -285,6 +285,20 @@ pub(crate) fn parse_vcap(
     let svc = resolve_service(services, target_container)?;
     let creds: HanaCredentials = serde_json::from_value(svc.credentials.clone())?;
 
+    let port = parse_port(&creds.port);
+    let has_cert = creds
+        .certificate
+        .as_deref()
+        .is_some_and(|c| !c.trim().is_empty());
+    // SAP HANA Cloud `hdi-shared` VCAP_SERVICES bindings omit `encrypt` while supplying
+    // `certificate` and/or port 443. Enable TLS automatically when omitted, while still
+    // honoring an explicit `"encrypt": false` override.
+    let encrypt = if creds.encrypt.is_null() {
+        port == DEFAULT_PORT || has_cert
+    } else {
+        parse_bool(&creds.encrypt)
+    };
+
     let validate_certificate = if creds.ssl_validate_certificate.is_null() {
         true
     } else {
@@ -293,11 +307,11 @@ pub(crate) fn parse_vcap(
 
     let mut cfg = ConnectionConfig {
         host: creds.host,
-        port: parse_port(&creds.port),
+        port,
         user: creds.user,
         password: creds.password,
         schema: creds.schema,
-        encrypt: parse_bool(&creds.encrypt),
+        encrypt,
         certificate: creds.certificate,
         validate_certificate,
     };
@@ -465,6 +479,73 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(parse_vcap(&no_port, "", "").unwrap().port, 443);
+    }
+
+    #[test]
+    fn test_parse_vcap_auto_enables_tls_for_hana_cloud_bindings() {
+        // Real SAP HANA Cloud hdi-shared binding: port 443 + PEM certificate, no `encrypt` key.
+        let hdi_cloud: HashMap<String, Vec<VcapService>> = serde_json::from_value(json!({
+            "hana": [{
+                "name": "tutorials-hana",
+                "tags": ["hana"],
+                "plan": "hdi-shared",
+                "credentials": {
+                    "host": "hana.cloud.sap",
+                    "port": "443",
+                    "user": "RT_USER",
+                    "password": "secret",
+                    "certificate": "-----BEGIN CERTIFICATE-----\nCERT\n-----END CERTIFICATE-----"
+                }
+            }]
+        }))
+        .unwrap();
+        assert!(parse_vcap(&hdi_cloud, "", "").unwrap().encrypt);
+
+        // Non-443 port with certificate still enables TLS.
+        let custom_port_cert: HashMap<String, Vec<VcapService>> = serde_json::from_value(json!({
+            "hana": [{
+                "name": "h",
+                "tags": ["hana"],
+                "credentials": {
+                    "host": "h",
+                    "port": 30015,
+                    "user": "u",
+                    "password": "p",
+                    "certificate": "-----BEGIN CERTIFICATE-----\nCERT\n-----END CERTIFICATE-----"
+                }
+            }]
+        }))
+        .unwrap();
+        assert!(parse_vcap(&custom_port_cert, "", "").unwrap().encrypt);
+
+        // Non-443 port without certificate and without `encrypt` stays unencrypted.
+        let local_plain: HashMap<String, Vec<VcapService>> = serde_json::from_value(json!({
+            "hana": [{
+                "name": "h",
+                "tags": ["hana"],
+                "credentials": { "host": "h", "port": 30015, "user": "u", "password": "p" }
+            }]
+        }))
+        .unwrap();
+        assert!(!parse_vcap(&local_plain, "", "").unwrap().encrypt);
+
+        // Explicit `"encrypt": false` overrides the port-443 / certificate default.
+        let explicit_false: HashMap<String, Vec<VcapService>> = serde_json::from_value(json!({
+            "hana": [{
+                "name": "h",
+                "tags": ["hana"],
+                "credentials": {
+                    "host": "h",
+                    "port": 443,
+                    "user": "u",
+                    "password": "p",
+                    "encrypt": false,
+                    "certificate": "-----BEGIN CERTIFICATE-----\nCERT\n-----END CERTIFICATE-----"
+                }
+            }]
+        }))
+        .unwrap();
+        assert!(!parse_vcap(&explicit_false, "", "").unwrap().encrypt);
     }
 
     #[test]
