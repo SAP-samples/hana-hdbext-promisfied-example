@@ -104,6 +104,9 @@ jobs:
       - name: Test (all features)
         run: cargo test --all-features
         working-directory: hdbhelper-rs
-      - name: Check (sync-only, no default features)
-        run: cargo check --no-default-features
+      - name: Check (sync-only)
+        run: cargo check --no-default-features --features sync
+        working-directory: hdbhelper-rs
+      - name: Check (async-only)
+        run: cargo check --no-default-features --features async
         working-directory: hdbhelper-rs

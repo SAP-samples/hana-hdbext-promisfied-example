@@ -5,10 +5,10 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use hdbconnect::{ConnectParams, ServerCerts};
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::driver::{ConnectParams, ServerCerts};
 use crate::error::{HdbHelperError, Result};
 
 /// Default SAP HANA Cloud SQL port.
@@ -154,6 +154,17 @@ pub fn object_name(name: Option<&str>) -> String {
 #[must_use]
 pub(crate) fn quote_identifier(ident: &str) -> String {
     format!("\"{}\"", ident.replace('"', "\"\""))
+}
+
+/// Resolve non-database schema wildcards (`*` → `%`, literal → literal).
+/// Returns `None` for `"**CURRENT_SCHEMA**"` which requires a live database query.
+#[must_use]
+pub(crate) fn resolve_schema_wildcard(schema: &str) -> Option<String> {
+    match schema {
+        "**CURRENT_SCHEMA**" => None,
+        "*" => Some("%".to_string()),
+        other => Some(other.to_string()),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -367,6 +378,16 @@ mod tests {
     fn test_quote_identifier() {
         assert_eq!(quote_identifier("MY_SCHEMA"), "\"MY_SCHEMA\"");
         assert_eq!(quote_identifier("BAD\"NAME"), "\"BAD\"\"NAME\"");
+    }
+
+    #[test]
+    fn test_resolve_schema_wildcard() {
+        assert_eq!(resolve_schema_wildcard("**CURRENT_SCHEMA**"), None);
+        assert_eq!(resolve_schema_wildcard("*"), Some("%".to_string()));
+        assert_eq!(
+            resolve_schema_wildcard("MY_SCHEMA"),
+            Some("MY_SCHEMA".to_string())
+        );
     }
 
     #[test]

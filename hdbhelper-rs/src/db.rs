@@ -7,7 +7,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::env::{
-    ConnectionConfig, EnvOptions, load_config_from_env, load_config_from_env_file, quote_identifier,
+    ConnectionConfig, EnvOptions, load_config_from_env, load_config_from_env_file,
+    quote_identifier, resolve_schema_wildcard,
 };
 use crate::error::Result;
 use crate::procedure::{ProcParam, ProcParamRow, Procedure, SQL_PROCEDURE_METADATA};
@@ -143,17 +144,6 @@ impl Db {
     }
 }
 
-/// Resolve non-database schema wildcards (`*` → `%`, literal → literal).
-/// Returns `None` for `"**CURRENT_SCHEMA**"` which requires a live database query.
-#[must_use]
-pub(crate) fn resolve_schema_wildcard(schema: &str) -> Option<String> {
-    match schema {
-        "**CURRENT_SCHEMA**" => None,
-        "*" => Some("%".to_string()),
-        other => Some(other.to_string()),
-    }
-}
-
 fn response_to_maps(response: HdbResponse) -> Result<Vec<RowMap>> {
     for ret_val in response {
         if let HdbReturnValue::ResultSet(rs) = ret_val {
@@ -195,19 +185,4 @@ pub fn open_from_env_file(path: impl AsRef<Path>) -> Result<Db> {
 pub fn open_from_env_file_with_options(path: impl AsRef<Path>, opts: &EnvOptions) -> Result<Db> {
     let cfg = load_config_from_env_file(path, opts)?;
     open(&cfg)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_resolve_schema_wildcard() {
-        assert_eq!(resolve_schema_wildcard("**CURRENT_SCHEMA**"), None);
-        assert_eq!(resolve_schema_wildcard("*"), Some("%".to_string()));
-        assert_eq!(
-            resolve_schema_wildcard("MY_SCHEMA"),
-            Some("MY_SCHEMA".to_string())
-        );
-    }
 }

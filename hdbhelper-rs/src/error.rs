@@ -2,12 +2,14 @@
 
 use thiserror::Error;
 
+use crate::driver::HdbError;
+
 /// Error type returned by all fallible `hdbhelper` operations.
 #[derive(Debug, Error)]
 pub enum HdbHelperError {
     /// Error from the underlying `hdbconnect` / `hdbconnect_async` driver.
     #[error("hdbhelper: HANA driver error: {0}")]
-    Hdb(#[from] hdbconnect::HdbError),
+    Hdb(#[from] HdbError),
 
     /// Filesystem I/O error (e.g., reading `default-env.json`).
     #[error("hdbhelper: I/O error: {0}")]

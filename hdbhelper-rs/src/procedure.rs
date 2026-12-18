@@ -2,15 +2,23 @@
 
 use std::collections::HashMap;
 
+#[cfg(feature = "sync")]
 use hdbconnect::{HdbResponse, HdbReturnValue, OutputParameters};
+use serde::Deserialize;
+#[cfg(feature = "sync")]
+use serde::Serialize;
+#[cfg(feature = "sync")]
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+#[cfg(feature = "sync")]
 use crate::db::Db;
 use crate::env::quote_identifier;
+#[cfg(any(feature = "sync", test))]
 use crate::error::Result;
-use crate::value::{RowMap, hdb_value_to_json, result_set_to_maps};
+use crate::value::RowMap;
+#[cfg(feature = "sync")]
+use crate::value::{hdb_value_to_json, result_set_to_maps};
 
 /// Metadata query against `SYS.PROCEDURE_PARAMETERS` with `SYS.SYNONYMS` join,
 /// matching the Node.js (`hdb`) and Python (`hdbhelper-py`) implementations.
@@ -119,6 +127,7 @@ pub struct TypedProcedureResult<T> {
 }
 
 /// Handle to a loaded synchronous stored procedure.
+#[cfg(feature = "sync")]
 #[derive(Debug)]
 pub struct Procedure<'a> {
     schema: String,
@@ -127,6 +136,7 @@ pub struct Procedure<'a> {
     db: &'a Db,
 }
 
+#[cfg(feature = "sync")]
 impl<'a> Procedure<'a> {
     pub(crate) fn new(schema: String, name: String, params: Vec<ProcParam>, db: &'a Db) -> Self {
         Self {
@@ -191,6 +201,7 @@ pub(crate) fn build_call_sql(schema: &str, name: &str, param_count: usize) -> St
 }
 
 /// Map `hdbconnect::OutputParameters` into a `HashMap<String, Value>` (sync).
+#[cfg(feature = "sync")]
 pub(crate) fn output_params_to_map(out_params: OutputParameters) -> Result<HashMap<String, Value>> {
     let (descriptors, values) = out_params.into_descriptors_and_values();
     let mut map = HashMap::with_capacity(values.len());
@@ -205,6 +216,7 @@ pub(crate) fn output_params_to_map(out_params: OutputParameters) -> Result<HashM
 }
 
 /// Collect a synchronous `HdbResponse` into a dynamic [`ProcedureResult`].
+#[cfg(feature = "sync")]
 pub(crate) fn collect_sync_response(response: HdbResponse) -> Result<ProcedureResult> {
     let mut output_scalar = HashMap::new();
     let mut result_sets = Vec::new();
@@ -228,6 +240,7 @@ pub(crate) fn collect_sync_response(response: HdbResponse) -> Result<ProcedureRe
 }
 
 /// Collect a synchronous `HdbResponse` into a [`TypedProcedureResult<T>`].
+#[cfg(feature = "sync")]
 pub(crate) fn collect_sync_typed_response<T: DeserializeOwned>(
     response: HdbResponse,
 ) -> Result<TypedProcedureResult<T>> {
@@ -256,13 +269,13 @@ pub(crate) fn collect_sync_typed_response<T: DeserializeOwned>(
 /// Merge scalar output pairs and table result sets into a [`ProcedureResult`].
 #[cfg(test)]
 pub(crate) fn assemble_procedure_result(
-    scalars: Vec<(Option<String>, hdbconnect::HdbValue<'_>)>,
+    scalars: Vec<(Option<String>, crate::driver::HdbValue<'_>)>,
     result_sets: Vec<Vec<RowMap>>,
 ) -> Result<ProcedureResult> {
     let mut output_scalar = HashMap::with_capacity(scalars.len());
     for (idx, (name, val)) in scalars.into_iter().enumerate() {
         let key = name.unwrap_or_else(|| format!("OUT_{idx}"));
-        output_scalar.insert(key, hdb_value_to_json(val)?);
+        output_scalar.insert(key, crate::value::hdb_value_to_json_primitives(val)?);
     }
     Ok(ProcedureResult {
         output_scalar,
@@ -273,7 +286,7 @@ pub(crate) fn assemble_procedure_result(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hdbconnect::HdbValue;
+    use crate::driver::HdbValue;
     use serde_json::json;
 
     #[test]
