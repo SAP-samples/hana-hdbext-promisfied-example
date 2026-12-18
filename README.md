@@ -1,19 +1,20 @@
-# SAP HANA Client Helpers — Node.js, Go & Python
+# SAP HANA Client Helpers — Node.js, Go, Python & Rust
 
 [![REUSE status](https://api.reuse.software/badge/github.com/SAP-samples/hana-hdbext-promisfied-example)](https://api.reuse.software/info/github.com/SAP-samples/hana-hdbext-promisfied-example)
 
 ## Description
 
-This repository contains high-level wrappers for SAP HANA client libraries, simplifying connection management, query execution, and stored procedure invocation in Node.js, Go, and Python:
+This repository contains high-level wrappers for SAP HANA client libraries, simplifying connection management, query execution, and stored procedure invocation in Node.js, Go, Python, and Rust:
 
 | Package | Language | Wraps | Runtime |
 | --- | --- | --- | --- |
 | [`hdb/`](hdb/README.md) | Node.js | `hdb` | `^20 \|\| ^22 \|\| ^24` |
 | [`hdbext/`](hdbext/README.md) | Node.js | `@sap/hdbext` | `>=18.18.0` |
-| [`hdbhelper/`](hdbhelper/README.md) | Go | `SAP/go-hdb` | Go 1.22+ |
+| [`hdbhelper/`](hdbhelper/README.md) | Go | `SAP/go-hdb` | Go 1.26+ |
 | [`hdbhelper-py/`](hdbhelper-py/README.md) | Python | `hdbcli` | Python 3.12+ |
+| [`hdbhelper-rs/`](hdbhelper-rs/README.md) | Rust | `hdbconnect` / `hdbconnect_async` | Rust 1.88+ (Edition 2024) |
 
-The Node.js packages expose an ES6 class API (`dbClass`) with dual ESM/CJS entry points (`index.js` / `index.cjs`). The Go package provides an equivalent API surface using idiomatic Go patterns. The Python package wraps `hdbcli` with the same connection-from-environment and stored procedure patterns.
+The Node.js packages expose an ES6 class API (`dbClass`) with dual ESM/CJS entry points (`index.js` / `index.cjs`). The Go package provides an equivalent API surface using idiomatic Go patterns. The Python package wraps `hdbcli` with the same connection-from-environment and stored procedure patterns. The Rust crate wraps the pure-Rust `hdbconnect` and `hdbconnect_async` drivers with both synchronous and native Tokio asynchronous APIs.
 
 ## Motivation
 
@@ -187,14 +188,15 @@ Connection credentials are never stored in code. Create a `default-env.json` fil
 
 ### Continuous Integration
 
-Every push to `main` and every pull request runs four parallel jobs via GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+Every push to `main` and every pull request runs five parallel jobs via GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
 | Job | What it checks | Matrix |
 | --- | --- | --- |
-| **test-hdb** | `npm install` → `npm test` → `npm run types` | Node.js 20, 22 |
-| **test-hdbext** | `npm install` → `npm test` → `npm run types` | Node.js 20, 22 |
-| **test-hdbhelper** | `go build` → `go vet` → `go test -v` | Go 1.25 |
+| **test-hdb** | `npm install` → `npm test` → `npm run types` | Node.js 20, 22, 24, 26 |
+| **test-hdbext** | `npm install` → `npm test` → `npm run types` | Node.js 20, 22, 24, 26 |
+| **test-hdbhelper** | `go build` → `go vet` → `go test -v` | Go 1.26 |
 | **test-hdbhelper-py** | `pip install` → `pytest -v` | Python 3.12, 3.13 |
+| **test-hdbhelper-rs** | `cargo fmt --check` → `cargo clippy` → `cargo test --all-features` → `cargo check --no-default-features` | Rust stable |
 
 All test suites include integration tests that require a live SAP HANA instance. When HANA is unreachable (as in CI), these tests **auto-skip** — the suite still passes. Unit tests always run.
 
@@ -231,6 +233,24 @@ pip install sap-hdbhelper-py
 ```
 
 > **First-time setup:** Before the first release, configure a [pending trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) on PyPI for project `sap-hdbhelper-py`, owner `SAP-samples`, repo `hana-hdbext-promisfied-example`, workflow `release-python.yml`, environment `pypi`. Also create a GitHub Environment named `pypi` in repo Settings → Environments.
+
+### Releasing the Rust crate
+
+The Rust crate (`sap-hdbhelper-rs`) is published to [crates.io](https://crates.io/) using GitHub Actions with OIDC Trusted Publishing (`rust-lang/crates-io-auth-action@v1` — no stored API tokens).
+
+To release a new version of `hdbhelper-rs`:
+
+1. Go to **Actions → Release Rust Crate → Run workflow**
+2. Enter a semver version (e.g. `0.1.0`)
+3. The workflow runs `cargo fmt --check`, `cargo clippy`, `cargo test --all-features`, bumps `Cargo.toml` + `Cargo.lock`, publishes to crates.io, pushes a `hdbhelper-rs/v0.1.0` tag, and opens a version-bump PR to `main`
+
+After publishing, anyone can add the crate:
+
+```shell
+cargo add sap-hdbhelper-rs
+```
+
+> **First-time setup:** Before the first release, configure a [Trusted Publisher](https://crates.io/docs/trusted-publishing) on crates.io for crate `sap-hdbhelper-rs`, owner `SAP-samples`, repo `hana-hdbext-promisfied-example`, workflow `release-rust.yml`, environment `crates-io`. Also create a GitHub Environment named `crates-io` in repo Settings → Environments.
 
 ### Releasing the Node.js packages
 

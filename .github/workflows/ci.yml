@@ -84,3 +84,26 @@ jobs:
       - name: Test
         run: pytest -v
         working-directory: hdbhelper-py
+
+  test-hdbhelper-rs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: hdbhelper-rs
+      - name: Format check
+        run: cargo fmt --all -- --check
+        working-directory: hdbhelper-rs
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+        working-directory: hdbhelper-rs
+      - name: Test (all features)
+        run: cargo test --all-features
+        working-directory: hdbhelper-rs
+      - name: Check (sync-only, no default features)
+        run: cargo check --no-default-features
+        working-directory: hdbhelper-rs

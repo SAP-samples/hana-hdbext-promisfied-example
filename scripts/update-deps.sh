@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# update-deps.sh — Update all dependencies across hdb/, hdbext/, hdbhelper/, hdbhelper-py/
+# update-deps.sh — Update all dependencies across hdb/, hdbext/, hdbhelper/, hdbhelper-py/, hdbhelper-rs/
 #
 # NOTE: We intentionally do NOT use `set -e` because individual ecosystem
 # phases handle errors explicitly. A failure in one ecosystem (e.g., npm update
@@ -26,14 +26,16 @@ save_old_version() {
 
 get_old_version() {
   local key="$1"
-  local file="$OLD_VERSIONS_DIR/$(echo "$key" | tr '/@' '__')"
+  local file
+  file="$OLD_VERSIONS_DIR/$(echo "$key" | tr '/@' '__')"
   if [ -f "$file" ]; then cat "$file"; else echo "unknown"; fi
 }
 
 append_package() {
   local pkg_json="$1"
   if $HAS_JQ; then
-    local tmp=$(mktemp)
+    local tmp
+    tmp=$(mktemp)
     jq --argjson pkg "$pkg_json" '.packages += [$pkg]' "$REPORT_FILE" > "$tmp" && mv "$tmp" "$REPORT_FILE"
   fi
 }
@@ -266,6 +268,68 @@ update_python_package() {
 }
 
 # ---------------------------------------------------------------------------
+# Rust / Cargo ecosystem helpers
+# ---------------------------------------------------------------------------
+
+snapshot_rust_deps() {
+  local pkg_dir="$1"
+  if ! $HAS_JQ; then
+    echo "[]"
+    return
+  fi
+
+  (cd "$pkg_dir" && cargo metadata --format-version 1 2>/dev/null) | jq -c '
+    (.workspace_members[0]) as $root_id |
+    (.packages[] | select(.id == $root_id)) as $root_pkg |
+    (.resolve.nodes[] | select(.id == $root_id).deps) as $resolved_deps |
+    (.packages | map({(.id): .version}) | add // {}) as $ver_by_id |
+    (.packages | map({(.id): .name}) | add // {}) as $name_by_id |
+    ($resolved_deps | map({($name_by_id[.pkg]): $ver_by_id[.pkg]}) | add // {}) as $resolved_map |
+    [$root_pkg.dependencies[] | {
+      name: .name,
+      type: (if .kind == "dev" then "dev" else "production" end),
+      version: ($resolved_map[.name] // "unknown")
+    }] | unique_by(.name + ":" + .type)
+  ' 2>/dev/null || echo "[]"
+}
+
+update_rust_package() {
+  local name="hdbhelper-rs" pkg_dir="$REPO_ROOT/hdbhelper-rs"
+
+  if [ ! -d "$pkg_dir" ]; then
+    return
+  fi
+
+  if ! has_tool cargo; then
+    skip_package "$name" "hdbhelper-rs" "rust" "cargo not found"
+    return
+  fi
+
+  echo "INFO: Updating Rust package: $name" >&2
+
+  # Phase 1: Snapshot direct dependency versions
+  local old_deps
+  old_deps=$(snapshot_rust_deps "$pkg_dir")
+
+  # Phase 2: Run cargo update
+  (cd "$pkg_dir" && cargo update 2>&1) >&2 || echo "WARN: cargo update returned non-zero for $name" >&2
+
+  # Phase 3: Collect updated versions
+  local deps_json="[]"
+  if $HAS_JQ; then
+    local new_deps
+    new_deps=$(snapshot_rust_deps "$pkg_dir")
+    deps_json=$(jq -cn --argjson old "${old_deps:-[]}" --argjson new "${new_deps:-[]}" '
+      [($old | map({(.name + ":" + .type): .version}) | add // {}) as $omap |
+       $new[] |
+       {name: .name, type: .type, old: ($omap[.name + ":" + .type] // "unknown"), new: .version}]
+    ') || deps_json="[]"
+  fi
+
+  echo "$name|hdbhelper-rs|rust|$deps_json" >> "$REPORT_FILE.pending"
+}
+
+# ---------------------------------------------------------------------------
 # Phase 3: Types Regeneration
 # ---------------------------------------------------------------------------
 
@@ -307,6 +371,9 @@ run_tests() {
     python)
       summary=$(echo "$test_output" | grep -E '^=.*(passed|failed|error)' | tail -1) || true
       ;;
+    rust)
+      summary=$(echo "$test_output" | grep -E '^test result:' | tail -1) || true
+      ;;
   esac
   [ -z "$summary" ] && summary="exit code $exit_code"
 
@@ -331,13 +398,14 @@ get_test_result() {
 # ---------------------------------------------------------------------------
 
 # --- Main ---
-> "$REPORT_FILE.pending"
+: > "$REPORT_FILE.pending"
 
 # Phase 1+2: Update all ecosystems
 update_node_package "hdb" "hdb"
 update_node_package "hdbext" "hdbext"
 update_go_package
 update_python_package
+update_rust_package
 
 # Phase 3: Regenerate types
 regen_types
@@ -358,6 +426,11 @@ fi
 if has_tool pip && [ -n "${VIRTUAL_ENV:-}" ] && [ -d "$REPO_ROOT/hdbhelper-py" ]; then
   result=$(run_tests "hdbhelper-py" "hdbhelper-py" "python" "pytest -v")
   save_test_result "hdbhelper-py" "$result"
+fi
+
+if has_tool cargo && [ -d "$REPO_ROOT/hdbhelper-rs" ]; then
+  result=$(run_tests "hdbhelper-rs" "hdbhelper-rs" "rust" "cargo test --all-features")
+  save_test_result "hdbhelper-rs" "$result"
 fi
 
 # Phase 5: Assemble final JSON report

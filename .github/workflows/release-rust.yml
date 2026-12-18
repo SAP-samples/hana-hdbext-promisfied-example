@@ -1,0 +1,99 @@
+name: Release Rust Crate
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Semantic version to release (e.g. 0.1.0)'
+        required: true
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: write
+      id-token: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: hdbhelper-rs
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: hdbhelper-rs
+
+      - name: Validate version format
+        run: |
+          if ! echo "${{ inputs.version }}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version must be in semver format (e.g. 0.1.0)"
+            exit 1
+          fi
+
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Test
+        run: cargo test --all-features
+
+      - name: Check sync-only build
+        run: cargo check --no-default-features
+
+      - name: Update version in Cargo.toml
+        run: |
+          sed -i 's/^version = ".*"/version = "${{ inputs.version }}"/' Cargo.toml
+          cargo update --workspace
+          grep '^version' Cargo.toml
+
+      - name: Authenticate with crates.io (OIDC Trusted Publishing)
+        if: ${{ secrets.CARGO_REGISTRY_TOKEN == '' }}
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
+        run: cargo publish --allow-dirty
+
+      - name: Commit version bump
+        id: bump
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          BRANCH="release/hdbhelper-rs-${{ inputs.version }}"
+          git checkout -b "$BRANCH"
+          git add hdbhelper-rs/Cargo.toml hdbhelper-rs/Cargo.lock
+          COMMIT_MSG="chore(hdbhelper-rs): bump version to ${{ inputs.version }}"
+          git commit -m "$COMMIT_MSG"
+          git push origin "$BRANCH"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "title=$COMMIT_MSG" >> "$GITHUB_OUTPUT"
+
+      - name: Create and push tag
+        working-directory: .
+        run: |
+          TAG="hdbhelper-rs/v${{ inputs.version }}"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+
+      - name: Open PR for version bump
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr create \
+            --base main \
+            --head "${{ steps.bump.outputs.branch }}" \
+            --title "${{ steps.bump.outputs.title }}" \
+            --body "Automated version bump from the **Release Rust Crate** workflow. The crate has already been published to crates.io and the tag has been pushed; this PR records the version bump on \`main\`."

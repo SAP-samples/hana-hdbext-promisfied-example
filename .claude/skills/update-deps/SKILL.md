@@ -1,14 +1,15 @@
 ---
 name: update-deps
-description: Update all dependencies across hdb/, hdbext/, hdbhelper/, and hdbhelper-py/. Runs update script, presents change summary, updates CHANGELOG.md, and commits with approval.
+description: Update all dependencies across hdb/, hdbext/, hdbhelper/, hdbhelper-py/, and hdbhelper-rs/. Runs update script, presents change summary, updates CHANGELOG.md, and commits with approval.
 ---
 
 ## Context
 
-This monorepo has four independent packages with no root `package.json`:
+This monorepo has five independent packages with no root `package.json`:
 - `hdb/` and `hdbext/` — Node.js (npm, shrinkwrap)
 - `hdbhelper/` — Go (go.mod)
 - `hdbhelper-py/` — Python (pyproject.toml, pip)
+- `hdbhelper-rs/` — Rust (Cargo.toml, Cargo.lock)
 
 ## Workflow
 
@@ -68,7 +69,7 @@ Do NOT commit without explicit user approval.
 ### Step 5: Commit
 
 If the user approves:
-1. Stage all changed files: `git add hdb/ hdbext/ hdbhelper/ hdbhelper-py/ CHANGELOG.md`
+1. Stage all changed files: `git add hdb/ hdbext/ hdbhelper/ hdbhelper-py/ hdbhelper-rs/ CHANGELOG.md`
 2. Commit: `git commit -m "chore: update all dependencies (YYYY-MM-DD)"`
 
 Do NOT push. The user can push when ready.
